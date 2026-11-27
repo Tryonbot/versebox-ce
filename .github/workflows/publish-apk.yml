@@ -1,0 +1,48 @@
+name: publish apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: source run id
+        required: true
+      tag:
+        description: release tag
+        required: true
+        default: apk-debug
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: 从源运行取 APK
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ART=$(curl -sSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" \
+            | python3 -c "import json,sys;d=json.load(sys.stdin);print([a['id'] for a in d['artifacts'] if a['name']=='build-debug-apk'][0])")
+          echo "artifact id: $ART"
+          curl -sSL -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${ART}/zip" -o dist/build-debug-apk.zip
+          ls -lh dist
+          cd dist && unzip -o build-debug-apk.zip && cd ..
+          ls -lh dist/*.apk
+      - name: 发布 Release
+        run: |
+          set -euo pipefail
+          gh release delete "$TAG" -y --cleanup-tag || true
+          gh release create "$TAG" \
+            --title "VerseBox-CE 调试版 APK" \
+            --notes "由运行 ${RUN_ID} 的产物发布，debug 签名，minSdk 28，arm64-v8a。" \
+            dist/*.apk
+          gh release view "$TAG" --json assets -q '.assets[] | "\(.name) \(.size)"'
