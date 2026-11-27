@@ -318,6 +318,10 @@ class FullscreenActivity : ComponentActivity() {
     }
 
     private fun hideSystemBars() = SystemUi.fullscreen(window)
+
+    private companion object {
+        const val REQUEST_HOST_PERMISSIONS = 3
+    }
 }
 
 /**
@@ -374,7 +378,4 @@ private fun ManagementPillLayer(useMiuix: Boolean, onClick: () -> Unit) {
         }
     }
 
-    private companion object {
-        const val REQUEST_HOST_PERMISSIONS = 3
-    }
 }
