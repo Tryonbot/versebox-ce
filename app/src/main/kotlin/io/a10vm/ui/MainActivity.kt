@@ -37,11 +37,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             VerseBoxApp(preferences, state)
         }
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
-        }
+        // 通知 + 定位 / 附近设备一次弹齐：后者是客体 WiFi 扫描的前提（2026-11-27）。
+        HostPermissions.ensure(this, REQUEST_HOST_PERMISSIONS)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -97,6 +94,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+
+        /** 主窗口的宿主权限请求码（通知 / 定位 / 附近设备）。 */
+        private const val REQUEST_HOST_PERMISSIONS = 2
         const val EXTRA_FOCUS_RECORD = "focusRecord"
 
         /** 与记录一起带过来的虚拟机 id：定位时顺带把筛选限定到这台（09/05 §2）。 */

@@ -92,6 +92,9 @@ class FullscreenActivity : ComponentActivity() {
     /** 组合里创建的第一屏逻辑；`onStart` 用它把"重新进入"告诉状态层。 */
     private var bootViewModel: BootViewModel? = null
 
+    /** 已经进过这个窗口：用来区分「第一次进入」与「从后台回来」（2026-11-27 黑屏修复）。 */
+    private var enteredOnce = false
+
     private val vm by lazy {
         VmConnection(
             context = this,
@@ -170,6 +173,8 @@ class FullscreenActivity : ComponentActivity() {
                 append(" · API ").append(spec.apiLevel)
             }
         }
+        // 虚拟机窗口自己也要保证宿主权限齐全：从通知/桌面直接进这个窗口时不会经过主窗口。
+        HostPermissions.ensure(this, REQUEST_HOST_PERMISSIONS)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         runCatching {
             window.attributes = window.attributes.apply {
@@ -230,9 +235,19 @@ class FullscreenActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         if (deviceId.isNotEmpty()) {
-            // 用户（重新）进入这个窗口：走干净的启动路径 —— 第一屏、进度、日志重新来，
-            // 上一次的异常以对话框形式摆出来（09/03 §7）。
-            bootViewModel?.onEnterFromOutside()
+            // 用户（重新）进入这个窗口：
+            // - **第一次进入**（含从管理页点进来）：走干净的启动路径 —— 第一屏、进度、日志重新来，
+            //   上一次的异常以对话框形式摆出来（09/03 §7）；
+            // - **从后台回来**（只是切了个应用）：只要客体还活着就别重来一遍。旧实现无条件走
+            //   `onEnterFromOutside()`，等于把日志清空、重新等首帧，真机上就是"切回来黑屏几秒"
+            //   （2026-11-27 反馈）。
+            val runtime = runtimeFlow.value
+            val alive = runtime.frames > 0L && (runtime.running || runtime.busy) &&
+                runtime.state != "IDLE" && !runtime.disconnected
+            if (!enteredOnce || !alive) {
+                bootViewModel?.onEnterFromOutside()
+            }
+            enteredOnce = true
             vm.bind()
         }
     }
@@ -240,8 +255,15 @@ class FullscreenActivity : ComponentActivity() {
     override fun onStop() {
         bootViewModel?.cancelStart()
         if (deviceId.isNotEmpty()) vm.unbind()
-        display?.connect(null)
+        // 注意：**不要在这里 connect(null)**。
+        // 断开原生会话会让回到前台时重新 attach、重新等第一帧，表现为黑屏几秒；
+        // 保留连接＝保留最后一帧，切后台回来是"画面还在"。真正的断开只在 onDestroy。
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        display?.connect(null)
+        super.onDestroy()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -350,5 +372,9 @@ private fun ManagementPillLayer(useMiuix: Boolean, onClick: () -> Unit) {
                 Icon(imageVector = Icons.Rounded.Tune, contentDescription = BootTexts.MANAGE)
             }
         }
+    }
+
+    private companion object {
+        const val REQUEST_HOST_PERMISSIONS = 3
     }
 }

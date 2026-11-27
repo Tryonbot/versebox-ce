@@ -223,6 +223,7 @@ fun VmManagePage(id: String, useBlur: Boolean) {
     var showRename by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showAppPicker by remember { mutableStateOf(false) }
 
     val romTitle = appState.exactRomOf(device)?.title
     // 版本管理入口的摘要：这台虚拟机现在用的是哪一版（由逻辑层拼，页面不判 ROM 状态）。
@@ -450,14 +451,7 @@ fun VmManagePage(id: String, useBlur: Boolean) {
                             icon = AppIcons.Launcher,
                             title = "导入已安装应用",
                             description = "从宿主已装应用里挑几个装进来",
-                            onClick = {
-                                val activity = context as? android.app.Activity
-                                if (activity != null) {
-                                    io.a10vm.ui.showInstalledAppsDialog(activity) { packages ->
-                                        appState.importApps(id, packages)
-                                    }
-                                }
-                            },
+                            onClick = { showAppPicker = true },
                         )
                     }
                     item {
@@ -498,6 +492,18 @@ fun VmManagePage(id: String, useBlur: Boolean) {
                 }
             }
         }
+    }
+
+    // 导入应用：与 Miuix 分支共用同一份选择器（2026-11-27 统一入口 UI）。
+    if (showAppPicker) {
+        io.a10vm.ui.InstalledAppsPickerDialog(
+            useMiuix = false,
+            onDismiss = { showAppPicker = false },
+            onImport = { packages ->
+                showAppPicker = false
+                appState.importApps(id, packages)
+            },
+        )
     }
 
     if (showRename && device != null) {

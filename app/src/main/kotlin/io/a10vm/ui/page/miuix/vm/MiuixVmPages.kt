@@ -177,6 +177,7 @@ fun MiuixVmManagePage(id: String, useBlur: Boolean) {
     var showRename by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showAppPicker by remember { mutableStateOf(false) }
 
     val romTitle = appState.exactRomOf(device)?.title
     // 版本管理入口的摘要：这台虚拟机现在用的是哪一版（由逻辑层拼，页面不判 ROM 状态）。
@@ -300,14 +301,7 @@ fun MiuixVmManagePage(id: String, useBlur: Boolean) {
                 title = "导入应用到这台虚拟机",
                 summary = "从宿主已装应用里挑几个装进来",
                 enabled = VmActions.canImport(runtime),
-                onClick = {
-                    val activity = context as? android.app.Activity
-                    if (activity != null) {
-                        io.a10vm.ui.showInstalledAppsDialog(activity) { packages ->
-                            appState.importApps(id, packages)
-                        }
-                    }
-                },
+                onClick = { showAppPicker = true },
             )
             BasicComponent(
                 title = "安装 APK",
@@ -396,6 +390,18 @@ fun MiuixVmManagePage(id: String, useBlur: Boolean) {
     // 删除确认：唯一容器是库的 WindowDialog（经 MiuixConfirmDialog 薄封装），
     // 不再自己拼 Card + TextButton —— 那种写法没有 dim、返回键与按钮等宽语义
     // （docs/ui-rework/01 §5.1 / §5.6）。
+    // 导入应用：与 Material 分支共用同一份选择器（2026-11-27 统一入口 UI）。
+    if (showAppPicker) {
+        io.a10vm.ui.InstalledAppsPickerDialog(
+            useMiuix = true,
+            onDismiss = { showAppPicker = false },
+            onImport = { packages ->
+                showAppPicker = false
+                appState.importApps(id, packages)
+            },
+        )
+    }
+
     MiuixConfirmDialog(
         show = confirmDelete && device != null,
         title = device?.let { "删除 " + it.name } ?: "删除虚拟机？",
