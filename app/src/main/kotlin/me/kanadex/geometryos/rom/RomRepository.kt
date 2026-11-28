@@ -5,6 +5,7 @@ package me.kanadex.geometryos.rom
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import io.a10vm.core.ApplicationSingleton
 import io.a10vm.records.RecordCollector
 import io.a10vm.records.RecordKind
 import io.a10vm.records.RecordStatus
@@ -48,12 +49,9 @@ class RomRepository private constructor(context: Context) {
         private const val TAG = "VERSEROOM"
         private const val DISPLAY_MANIFEST = "native-display-inputs.json"
 
-        @Volatile private var instance: RomRepository? = null
+        private val shared = ApplicationSingleton { RomRepository(it) }
 
-        fun get(context: Context): RomRepository =
-            instance ?: synchronized(this) {
-                instance ?: RomRepository(context.applicationContext).also { instance = it }
-            }
+        fun get(context: Context): RomRepository = shared.of(context)
     }
 
     private val app = context.applicationContext
@@ -893,6 +891,24 @@ class RomRepository private constructor(context: Context) {
     }
 
     // ------------------------------------------------------------------ 删除
+
+    internal fun openBackupArchive(ref: RomRef): java.io.InputStream = exclusive {
+        require(ref.payloadSha256.isNotEmpty()) { "当前虚拟机未绑定具备内容摘要的 ROM" }
+        val row = rowFor(ref) ?: throw RomException("找不到当前选择的 ROM：" + ref.key)
+        if (row.source == RomSource.Builtin) {
+            val builtin = builtinProperties().firstOrNull {
+                it.properties.key == row.key && it.properties.payloadSha256 == row.payloadSha256 && !it.properties.placeholder
+            } ?: throw RomException("当前内置 ROM 没有完整原包：" + row.key)
+            return@exclusive assets.open(RomStorage.ASSET_DIR + "/" + builtin.fileName)
+        }
+        val archive = sequenceOf(layout.archiveFor(row.key, row.payloadSha256), layout.archive(row.key))
+            .filter { it.isFile }
+            .firstOrNull {
+                val metadata = RomPackage.read(it)
+                !metadata.placeholder && metadata.key == row.key && metadata.payloadSha256 == row.payloadSha256
+            } ?: throw RomException("当前 ROM 原包不可用：" + row.key)
+        archive.inputStream()
+    }
 
     /** 删除本地 ROM（包 + 解包目录 + DB 行）。内置包只能清缓存，调这里会抛错。 */
     fun delete(rowId: String): RomRow = exclusive {
