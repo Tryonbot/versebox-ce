@@ -261,6 +261,12 @@ fun MiuixVmManagePage(id: String, useBlur: Boolean) {
                 summary = displaySummary,
                 onClick = { navigator.push(Route.VmDisplay(id)) },
             )
+            // 机型伪装与分辨率同属"这台机器长什么样"，放在同一分组；改动在下次启动生效。
+            BasicComponent(
+                title = "机型伪装",
+                summary = io.a10vm.runtime.DeviceSpoofing.summary(context, id),
+                onClick = { navigator.push(Route.VmDeviceProfile(id)) },
+            )
         }
 
         // 4. 操作分组。「运行」的第一行固定是 ROM 版本管理（docs/rom-package/14-版本管理/01 §2）。
