@@ -161,9 +161,9 @@ object DeviceSpoofing {
         prefs(context).getString(KEY_PROFILE + vmId, OFF) ?: OFF
 
     fun select(context: Context, vmId: String, key: String) {
-        val profile = profile(key)
-        val editor = prefs(context).edit().putString(KEY_PROFILE + vmId, profile.key)
-        if (profile.enabled) {
+        val chosen = profile(key)
+        val editor = prefs(context).edit().putString(KEY_PROFILE + vmId, chosen.key)
+        if (chosen.enabled) {
             // 身份值一次性生成后固定下来；只有用户换成另一台机型时才重新生成。
             ensureIdentity(context, vmId)
         }
@@ -171,13 +171,13 @@ object DeviceSpoofing {
     }
 
     private fun ensureIdentity(context: Context, vmId: String) {
-        val prefs = prefs(context)
-        val editor = prefs.edit()
-        if (prefs.getString(KEY_SERIAL + vmId, null) == null)
+        val store = prefs(context)
+        val editor = store.edit()
+        if (store.getString(KEY_SERIAL + vmId, null) == null)
             editor.putString(KEY_SERIAL + vmId, randomSerial())
-        if (prefs.getString(KEY_ANDROID_ID + vmId, null) == null)
+        if (store.getString(KEY_ANDROID_ID + vmId, null) == null)
             editor.putString(KEY_ANDROID_ID + vmId, randomAndroidId())
-        if (prefs.getString(KEY_MAC + vmId, null) == null)
+        if (store.getString(KEY_MAC + vmId, null) == null)
             editor.putString(KEY_MAC + vmId, randomMac())
         editor.apply()
     }
