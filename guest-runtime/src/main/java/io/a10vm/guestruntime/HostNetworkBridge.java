@@ -46,6 +46,8 @@ public final class HostNetworkBridge implements AutoCloseable {
     private FileObserver actions;
     private boolean receiverRegistered;
     private long actionSequence;
+    /** 机型伪装指定的 MAC；非空时所有对外快照都用它，而不是宿主真实网卡地址。 */
+    private String spoofedMac;
     private Boolean scanUpdated;
     private final Map<Network, WifiInfo> wifiConnections = new HashMap<>();
     private final WifiEvents wifiCallback;
@@ -204,6 +206,11 @@ public final class HostNetworkBridge implements AutoCloseable {
      * hardware address to an app with ACCESS_NETWORK_STATE, so prefer it and keep
      * the WifiInfo value only as the fallback. A9/A10 use the same snapshot field.
      */
+    /** 由 Kotlin 侧在 start() 之前设置（机型伪装），空串表示恢复真实地址。 */
+    public void spoofedMac(String value) {
+        spoofedMac = value == null || value.trim().isEmpty() ? null : value.trim();
+    }
+
     private static String hardwareAddress(String fallback) {
         // /sys/class/net/<if>/address is the one place Android still exposes the
         // interface MAC to a normal app (NetworkInterface.getHardwareAddress() is
@@ -254,7 +261,7 @@ public final class HostNetworkBridge implements AutoCloseable {
             LocationManager location = context.getSystemService(LocationManager.class);
             wireless.put("locationEnabled", location != null && location.isLocationEnabled());
             if (info != null) wireless.put("ssid", info.getSSID()).put("bssid", info.getBSSID())
-                    .put("mac", hardwareAddress(info.getMacAddress())).put("networkId", info.getNetworkId())
+                    .put("mac", spoofedMac != null ? spoofedMac : hardwareAddress(info.getMacAddress())).put("networkId", info.getNetworkId())
                     .put("rssi", info.getRssi()).put("frequency", info.getFrequency())
                     .put("linkSpeed", info.getLinkSpeed()).put("ip", info.getIpAddress());
             if (info != null && Build.VERSION.SDK_INT >= 31) wireless.put("security", info.getCurrentSecurityType());
