@@ -76,8 +76,16 @@ public final class GuestRuntime {
         verify();
         files.installData();
         JSONArray directories = files.inputs().getJSONArray("initialDirectories");
-        for (int i = 0; i < directories.length(); ++i)
-            Files.createDirectories(new File(rootfs, directories.getString(i)).toPath());
+        for (int i = 0; i < directories.length(); ++i) {
+            File dir = new File(rootfs, directories.getString(i));
+            // 上一次启动把这些目录换成了别名软链（etc -> /system/etc，
+            // product -> /system/product）。客体 /system 尚未就绪时软链是悬空的，
+            // Files.createDirectories() 会把"存在但不是有效目录"判为已存在并抛
+            // FileAlreadyExistsException，导致第二次启动必然失败。软链先摘掉，
+            // 真目录照常创建，别名随后由 link() 重新建立（link 本身幂等）。
+            if (Files.isSymbolicLink(dir.toPath())) Files.deleteIfExists(dir.toPath());
+            Files.createDirectories(dir.toPath());
+        }
         // API 28's set_sched_policy() writes the thread id to
         // /dev/cpuctl/<group>/tasks and reports a scheduling failure when that
         // open fails.  A container has no cgroup mount, and the failure aborts
