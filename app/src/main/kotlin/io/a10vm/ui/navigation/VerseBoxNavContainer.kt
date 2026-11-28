@@ -241,6 +241,11 @@ fun VerseBoxNavContainer(uiState: ThemeState, mainContent: @Composable () -> Uni
                     }
                 }
             }
+            entry<Route.VmDeviceProfile>(swipeDismiss = swipeBackDirection) { key ->
+                VerseBoxNavEntry(interceptPredictiveBack, onBack) {
+                    io.a10vm.ui.page.miuix.vm.MiuixVmDeviceSpoofPage(key.id, useBlur)
+                }
+            }
             // ROM 列表：管理（主页进来）与选择（新建页进来）是同一个页面的两种用途，保留侧滑返回。
             entry<Route.BackupList>(swipeDismiss = swipeBackDirection) { key ->
                 VerseBoxNavEntry(interceptPredictiveBack, onBack) {
