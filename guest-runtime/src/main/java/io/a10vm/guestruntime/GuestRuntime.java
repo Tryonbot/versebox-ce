@@ -349,6 +349,17 @@ public final class GuestRuntime {
         startupLog.record("DISPLAY", "guest display " + densityDpi + "dpi (ro.sf.lcd_density)");
     }
 
+    /**
+     * 机型伪装：在 {@link #prepare()} 之后、{@link #startDesktop(String)} 之前调用。
+     *
+     * <p>与 {@link #applyDisplayDensity(int)} 同一套时机约束（prepare 会按清单 sha256 复原
+     * guest.prop，所以必须之后写、并且每次启动都写一遍）。payload 见 Kotlin 侧
+     * `DeviceSpoofing`：`{"enabled":true,"props":{...},"serial":"..","androidId":".."}`。
+     */
+    public void applyDeviceProfile(String json) throws Exception {
+        DeviceProfile.apply(json, directory, rootfs, startupLog);
+    }
+
     public FrameworkSession startFramework(String nonce) throws Exception {
         return startSession(nonce, false);
     }
