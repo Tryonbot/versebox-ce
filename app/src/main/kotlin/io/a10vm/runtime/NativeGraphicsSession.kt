@@ -133,6 +133,16 @@ class NativeGraphicsSession(
             // prepare() → 显示密度 → startDesktop()，顺序是固定的（docs/display-settings/04 §3）。
             runtime.applyDisplayDensity(display.densityDpi)
             log.record("DISPLAY", display.summary)
+            // 机型伪装与密度同一条链、同一时机：必须在 prepare() 之后写 guest.prop，
+            // 否则下一次 prepare 会按清单 sha256 把它复原回默认身份。
+            DeviceSpoofing.payload(context, device.id)?.let { payload ->
+                runtime.applyDeviceProfile(payload)
+                log.record("SPOOF", DeviceSpoofing.summary(context, device.id))
+            }
+            // MAC 不在属性里：它随客体网络快照下发，所以要在 network.start() 之前设好。
+            DeviceSpoofing.mac(context, device.id)
+                ?.takeIf { DeviceSpoofing.profile(DeviceSpoofing.selected(context, device.id)).enabled }
+                ?.let { network.spoofedMac(it) }
             // prepare 是最长的一段（首次装 rootfs）：它一回来就先看一次取消，
             // 免得用户在"正在准备系统文件"期间点的停止要等到 GPU/框架阶段才生效。
             ensureNotCancelled()
@@ -170,6 +180,10 @@ class NativeGraphicsSession(
         inspect()
         runtime.prepare()
         runtime.applyDisplayDensity(display.densityDpi)
+        DeviceSpoofing.payload(context, device.id)?.let { runtime.applyDeviceProfile(it) }
+        DeviceSpoofing.mac(context, device.id)
+            ?.takeIf { DeviceSpoofing.profile(DeviceSpoofing.selected(context, device.id)).enabled }
+            ?.let { network.spoofedMac(it) }
         try {
             sharedMemory.start()
             startHostDevices()
