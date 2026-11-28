@@ -73,6 +73,9 @@ sealed interface Route : NavKey {
     @Serializable
     data class VmDisplay(val id: String) : Route
 
+    /** 机型伪装（品牌/型号/fingerprint/序列号/Android ID/MAC）。 */
+    data class VmDeviceProfile(val id: String) : Route
+
     @Serializable
     data class RecordDetail(val id: Long) : Route
 
