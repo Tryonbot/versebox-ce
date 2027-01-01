@@ -69,16 +69,17 @@ final class RuntimeFiles {
     private static final String A16_PROPERTY_SERVICE_SHA256 =
             "249cc24d3c4dec0a5fa68096f2f0e87a35c0d512228f3ba46c7c9995b417c4d0";
     /**
-     * A16 ROM 的 `payload/framework-check.dex` 沿用 A15 的 A15Boot，main() 里写死
-     * `if (sdk != 35) throw new AssertionError("Wrong guest SDK")`，在 API 36 下
-     * system_server 未打印 desktop_pid 就退出（Missing desktop process identity）。
-     * 把该处 `const/16 v1, 0x23` 单字节对齐到 `0x24`（并更新 dex header 的 adler32
-     * checksum），同时清单 sha256 同步，verify()/RuntimeIdentity 才不会误报。
+     * A16 ROM 的 `payload/framework-check.dex` 沿用 A15：A15Boot.main() 写死
+     * `if (sdk != 35) throw new AssertionError("Wrong guest SDK")`，DesktopCheck.main()
+     * 写死 `if (sdk != 29 && sdk != 35)`。API 36 下 system_server 未打印 desktop_pid
+     * 就退出（Missing desktop process identity）。把这两处常量 `0x23` 各用一个字节
+     * 对齐到 `0x24`，并更新 dex header 的 adler32 checksum；清单 sha256 同步，
+     * verify()/RuntimeIdentity 才不会误报。
      */
     private static final String A16_FRAMEWORK_DEX_ORIG_SHA256 =
             "4379494f846e71bf8b56ed4cb3873605f88640354d59bce9aa9a474d98d86e78";
     private static final String A16_FRAMEWORK_DEX_SHA256 =
-            "37c594df91620896f8277334ebd414a18dbd4660d9e51fe4bf830f4908f9c0d2";
+            "432859ca2332d00d61aaa0a3e08dd0be47c44d49598a1c2e61d92c0b044b2aae";
 
     RuntimeFiles(Context context, File directory, StartupLog startupLog) {
         this(context, directory, startupLog, "guest-runtime-inputs.json", 29, "Android 10", null);
@@ -335,10 +336,14 @@ final class RuntimeFiles {
         if (!A16_FRAMEWORK_DEX_ORIG_SHA256.equals(hash) || bytes.length != 165324)
             throw new IllegalStateException("A16 framework-check.dex 不符合预期，拒绝补丁：" + hash);
         // A15Boot.main: const/16 v1, 0x23 (sdk != 35) -> 0x24 (sdk != 36)
+        // DesktopCheck.main: const/16 v3, 0x23 (sdk != 29 && sdk != 35) -> 0x24
         if (bytes[0x918e] != 0x13 || bytes[0x918f] != 0x01
-                || bytes[0x9190] != 0x23 || bytes[0x9191] != 0x00)
+                || bytes[0x9190] != 0x23 || bytes[0x9191] != 0x00
+                || bytes[0xd00a] != 0x13 || bytes[0xd00b] != 0x03
+                || bytes[0xd00c] != 0x23 || bytes[0xd00d] != 0x00)
             throw new IllegalStateException("A16 framework-check.dex 指令布局不符，拒绝补丁");
         bytes[0x9190] = 0x24;
+        bytes[0xd00c] = 0x24;
         java.util.zip.Adler32 adler = new java.util.zip.Adler32();
         adler.update(bytes, 12, bytes.length - 12);
         int checksum = (int) adler.getValue();
