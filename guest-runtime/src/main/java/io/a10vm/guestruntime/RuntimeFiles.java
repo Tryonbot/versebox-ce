@@ -68,6 +68,17 @@ final class RuntimeFiles {
      */
     private static final String A16_PROPERTY_SERVICE_SHA256 =
             "249cc24d3c4dec0a5fa68096f2f0e87a35c0d512228f3ba46c7c9995b417c4d0";
+    /**
+     * A16 ROM 的 `payload/framework-check.dex` 沿用 A15 的 A15Boot，main() 里写死
+     * `if (sdk != 35) throw new AssertionError("Wrong guest SDK")`，在 API 36 下
+     * system_server 未打印 desktop_pid 就退出（Missing desktop process identity）。
+     * 把该处 `const/16 v1, 0x23` 单字节对齐到 `0x24`（并更新 dex header 的 adler32
+     * checksum），同时清单 sha256 同步，verify()/RuntimeIdentity 才不会误报。
+     */
+    private static final String A16_FRAMEWORK_DEX_ORIG_SHA256 =
+            "4379494f846e71bf8b56ed4cb3873605f88640354d59bce9aa9a474d98d86e78";
+    private static final String A16_FRAMEWORK_DEX_SHA256 =
+            "37c594df91620896f8277334ebd414a18dbd4660d9e51fe4bf830f4908f9c0d2";
 
     RuntimeFiles(Context context, File directory, StartupLog startupLog) {
         this(context, directory, startupLog, "guest-runtime-inputs.json", 29, "Android 10", null);
@@ -317,6 +328,38 @@ final class RuntimeFiles {
         return bytes;
     }
 
+    /** 把 A16 ROM 里沿用 A15 的 framework-check.dex 的 SDK 断言 35 对齐到 36。 */
+    private static byte[] patchFrameworkCheckDexForA16(byte[] bytes) throws Exception {
+        String hash = sha256Hex(bytes);
+        if (A16_FRAMEWORK_DEX_SHA256.equals(hash)) return bytes;
+        if (!A16_FRAMEWORK_DEX_ORIG_SHA256.equals(hash) || bytes.length != 165324)
+            throw new IllegalStateException("A16 framework-check.dex 不符合预期，拒绝补丁：" + hash);
+        // A15Boot.main: const/16 v1, 0x23 (sdk != 35) -> 0x24 (sdk != 36)
+        if (bytes[0x918e] != 0x13 || bytes[0x918f] != 0x01
+                || bytes[0x9190] != 0x23 || bytes[0x9191] != 0x00)
+            throw new IllegalStateException("A16 framework-check.dex 指令布局不符，拒绝补丁");
+        bytes[0x9190] = 0x24;
+        java.util.zip.Adler32 adler = new java.util.zip.Adler32();
+        adler.update(bytes, 12, bytes.length - 12);
+        int checksum = (int) adler.getValue();
+        bytes[8] = (byte) checksum;
+        bytes[9] = (byte) (checksum >>> 8);
+        bytes[10] = (byte) (checksum >>> 16);
+        bytes[11] = (byte) (checksum >>> 24);
+        String patched = sha256Hex(bytes);
+        if (!A16_FRAMEWORK_DEX_SHA256.equals(patched))
+            throw new IllegalStateException("A16 framework-check.dex 补丁校验失败：" + patched);
+        return bytes;
+    }
+
+    private static byte[] readAll(InputStream input) throws Exception {
+        java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+        byte[] chunk = new byte[1 << 16];
+        int count;
+        while ((count = input.read(chunk)) != -1) buffer.write(chunk, 0, count);
+        return buffer.toByteArray();
+    }
+
     private static String sha256Hex(byte[] bytes) throws Exception {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         StringBuilder hash = new StringBuilder();
@@ -455,6 +498,14 @@ final class RuntimeFiles {
                 if (!libPath.isEmpty()) libPaths.put(logical, libPath);
                 if (item.optBoolean("resident", false)) resident.add(logical);
             }
+            if (expectedSdk == 36) {
+                JSONArray data = manifest.optJSONArray("data");
+                for (int i = 0; data != null && i < data.length(); ++i) {
+                    JSONObject item = data.getJSONObject(i);
+                    if ("payload/framework-check.dex".equals(item.optString("name", "")))
+                        item.put("sha256", A16_FRAMEWORK_DEX_SHA256);
+                }
+            }
         }
         return manifest;
     }
@@ -583,8 +634,14 @@ final class RuntimeFiles {
             if (!matches(file, item)) {
                 Files.createDirectories(file.getParentFile().toPath());
                 Files.deleteIfExists(file.toPath());
-                try (InputStream input = openData(asset)) {
-                    Files.copy(input, file.toPath());
+                if (expectedSdk == 36 && "payload/framework-check.dex".equals(asset)) {
+                    try (InputStream input = openData(asset)) {
+                        Files.write(file.toPath(), patchFrameworkCheckDexForA16(readAll(input)));
+                    }
+                } else {
+                    try (InputStream input = openData(asset)) {
+                        Files.copy(input, file.toPath());
+                    }
                 }
                 if (!matches(file, item)) throw new IllegalStateException("Runtime data mismatch: " + asset);
             }
