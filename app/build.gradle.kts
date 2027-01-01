@@ -836,7 +836,7 @@ fun romAssetReport(zipFile: File): Pair<List<String>, MutableMap<String, Any?>> 
     val version = values["romVersion"].orEmpty()
     if (!Regex("[a-z0-9][a-z0-9._-]*").matches(id)) problems += "id 不合法：" + id
     if (!Regex("[0-9]+(\\.[0-9]+)*").matches(version)) problems += "romVersion 不合法：" + version
-    if (api == null || api !in 26..35) problems += "apiLevel 不合法：" + values["apiLevel"]
+    if (api == null || api !in 26..36) problems += "apiLevel 不合法：" + values["apiLevel"]
     if ((values["payloadBytes"]?.toLongOrNull() ?: 0L) < 0L) problems += "payloadBytes 不能是负数"
     val sha = values["payloadSha256"].orEmpty()
     if (sha.length != 64 || sha.any { it !in "0123456789abcdef" }) problems += "payloadSha256 不是 64 位十六进制"
