@@ -62,7 +62,7 @@ def verify(apk: Path) -> None:
             raise ValueError("duplicate ZIP members")
         required = {MANIFEST, "assets/kanadex-rom/index.json", "assets/versebox-privacy.jar", LIB + RENDERER,
                     LIB + ALIAS, LIB + "libversebox_kanadex_logo.so",
-                    LIB + "liba9vm-source-linker.so"}
+                    LIB + "liba15vm-source-linker.so"}
         daemons = {LIB + f"libverse-adbd-{api}.so" for api in (28, 29, 35)}
         required.update(daemons)
         missing = sorted(required - unique)
@@ -77,11 +77,11 @@ def verify(apk: Path) -> None:
             dex = bridge.read("classes.dex")
             if not dex.startswith(b"dex\n") or b"Lme/kanadex/geometryos/bridge/PrivacyBridge;" not in dex:
                 raise ValueError("invalid guest privacy bridge")
-        a9_linker = archive.read(LIB + "liba9vm-source-linker.so")
+        a9_linker = archive.read(LIB + "liba15vm-source-linker.so")
         if len(a9_linker) < 20 or a9_linker[:7] != b"\x7fELF\x02\x01\x01" or a9_linker[18:20] != b"\xb7\x00":
-            raise ValueError("A9 resident linker is not a little-endian AArch64 ELF")
-        if b"A10VM direct execution requires an absolute path" not in a9_linker:
-            raise ValueError("A9 resident linker lacks direct execution; rebuild and publish the A9 ROM from source")
+            raise ValueError("A16 resident linker is not a little-endian AArch64 ELF")
+        if b"expected absolute path" not in a9_linker:
+            raise ValueError("A16 resident linker lacks direct execution; rebuild and publish the A16 ROM from source")
         manifest = json.loads(archive.read(MANIFEST))
         entries = manifest["files"]
         names = [entry["name"] for entry in entries]
