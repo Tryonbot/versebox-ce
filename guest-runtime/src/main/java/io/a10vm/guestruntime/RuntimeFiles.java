@@ -59,6 +59,15 @@ final class RuntimeFiles {
     private final java.util.Set<String> resident = new java.util.HashSet<>();
     private boolean libsReady;
     private JSONObject manifest;
+    /**
+     * A16 上游 ROM 的 `liba15vm-property-service.so` 按 API 35 编译，rodata 里写死
+     * `ro.build.version.sdk == "35"`（PropertyServiceA15.cpp），遇到 A16 的 guest.prop
+     * （sdk=36）会直接 `return 1` 且日志为空。运行时把这一条的唯一 `"35"` 对齐到 `"36"`
+     * （只改 rodata 一个字节，长度不变），并把清单 sha256 同步到补丁后的字节，使
+     * verify() / RuntimeIdentity 与实际落地文件一致。其他 SDK 的 ROM 不受影响。
+     */
+    private static final String A16_PROPERTY_SERVICE_SHA256 =
+            "249cc24d3c4dec0a5fa68096f2f0e87a35c0d512228f3ba46c7c9995b417c4d0";
 
     RuntimeFiles(Context context, File directory, StartupLog startupLog) {
         this(context, directory, startupLog, "guest-runtime-inputs.json", 29, "Android 10", null);
@@ -223,6 +232,19 @@ final class RuntimeFiles {
             if (resident.contains(item.optString("logical", ""))) continue;   // 见上：resident 归 APK
             File target = new File(instanceLibs, name);
             if (matches(target, item)) continue;
+            if (expectedSdk == 36 && "property-service".equals(item.optString("logical", ""))) {
+                File source = libSource(item);
+                if (source == null)
+                    throw new IllegalStateException("A16 property-service 缺失：" + name);
+                byte[] patched = patchPropertyServiceForA16(Files.readAllBytes(source.toPath()));
+                Files.deleteIfExists(target.toPath());
+                Files.write(target.toPath(), patched);
+                Os.chmod(target.getPath(), 0755);
+                staged++;
+                if (staged == 1 || staged % 256 == 0 || staged == declared.size())
+                    startupLog.record("LIB", "instance libs " + staged + "/" + declared.size());
+                continue;
+            }
             File source = libSource(item);
             if (source == null && romRoot == null) {
                 // 旧格式：同尺寸不同字节这种“便宜检查”漏掉的条目，在这里按条补解包一次。
@@ -271,6 +293,35 @@ final class RuntimeFiles {
         }
         File cached = new File(libCache, item.getString("name"));
         return matches(cached, item) ? cached : null;
+    }
+
+    /**
+     * 把 A16 上游 property-service 的 `ro.build.version.sdk` 校验从 35 对齐到 36。
+     * 幂等：已经打过补丁的字节原样返回；只接受恰好一处 "35"，避免误改代码段。
+     */
+    private static byte[] patchPropertyServiceForA16(byte[] bytes) throws Exception {
+        if (A16_PROPERTY_SERVICE_SHA256.equals(sha256Hex(bytes))) return bytes;
+        int hits = 0, at = -1;
+        for (int i = 0; i < bytes.length - 1; ++i) {
+            if (bytes[i] == '3' && bytes[i + 1] == '5') {
+                hits++;
+                at = i;
+            }
+        }
+        if (hits != 1)
+            throw new IllegalStateException("A16 property-service 中 '35' 出现 " + hits + " 处，预期 1 处，拒绝补丁");
+        bytes[at + 1] = '6';
+        String patched = sha256Hex(bytes);
+        if (!A16_PROPERTY_SERVICE_SHA256.equals(patched))
+            throw new IllegalStateException("A16 property-service 补丁校验失败：" + patched);
+        return bytes;
+    }
+
+    private static String sha256Hex(byte[] bytes) throws Exception {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        StringBuilder hash = new StringBuilder();
+        for (byte value : digest.digest(bytes)) hash.append(String.format("%02x", value & 0xff));
+        return hash.toString();
     }
 
     /** ROM 里有没有这一条的现成文件（不校验字节，只回答“要不要用旧格式缓存”）。 */
@@ -397,6 +448,8 @@ final class RuntimeFiles {
             for (int i = 0; i < libraries.length(); ++i) {
                 JSONObject item = libraries.getJSONObject(i);
                 String logical = item.getString("logical");
+                if (expectedSdk == 36 && "property-service".equals(logical))
+                    item.put("sha256", A16_PROPERTY_SERVICE_SHA256);
                 names.put(logical, item.getString("name"));
                 String libPath = item.optString("libPath", "");
                 if (!libPath.isEmpty()) libPaths.put(logical, libPath);
