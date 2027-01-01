@@ -66,7 +66,7 @@ object RomPropertiesYaml {
         if (!RomKeys.isValidVersion(version)) throw RomException("ROM 自述的 romVersion 不合法：" + version.ifBlank { "（空）" })
         val api = values["apiLevel"]?.toIntOrNull()
             ?: throw RomException("ROM 自述缺少 apiLevel 或不是数字")
-        if (api !in 26..35) throw RomException("ROM 自述的 apiLevel 超出范围：" + api)
+        if (api !in 26..36) throw RomException("ROM 自述的 apiLevel 超出范围：" + api)
         val payloadRoot = (values["payloadRoot"].orEmpty()).let { if (it.endsWith("/")) it else it + "/" }
         if (payloadRoot != RomLayout.PAYLOAD_DIR) {
             throw RomException("payloadRoot 必须是 payload/（三个安卓版本共用同一结构）")

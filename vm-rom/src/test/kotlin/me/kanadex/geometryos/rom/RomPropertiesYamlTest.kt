@@ -85,10 +85,16 @@ class RomPropertiesYamlTest {
     }
 
     @Test
+    fun acceptsApi36() {
+        val properties = RomPropertiesYaml.read(text(api = "36"))
+        assertEquals(36, properties.apiLevel)
+    }
+
+    @Test
     fun rejectsApiOutOfRange() {
         try {
-            RomPropertiesYaml.read(text(api = "36"))
-            fail("apiLevel 必须在 26..35")
+            RomPropertiesYaml.read(text(api = "37"))
+            fail("apiLevel 必须在 26..36")
         } catch (expected: RomException) {
             assertTrue(expected.message!!.contains("apiLevel"))
         }
