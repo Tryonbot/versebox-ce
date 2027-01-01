@@ -670,6 +670,46 @@ fun absorbResidentTar(tarFile: File, name: String): List<String> {
     return libs.map { it.name }
 }
 
+/**
+ * A16 的 resident seed-properties 二进制由上游按 API 35 编译（rodata 里是 seed_sdk=35），
+ * 遇到 API 36 的 guest.prop 会报 "Seed SDK mismatch: 36" 并退出 1。
+ * 上游尚未重出 resident tar，构建期只改其 rodata 中两处 "35" 常量到 "36"
+ * （长度不变，不碰代码段），让 seed 校验与 A16 对齐；已是 36 时幂等跳过。
+ */
+fun patchSeedPropertiesForA16(libsDir: File) {
+    val seed = File(libsDir, "liba15vm-seed-properties.so")
+    if (!seed.isFile) return
+    val bytes = seed.readBytes()
+    fun indexOf(haystack: ByteArray, needle: ByteArray): Int {
+        outer@ for (i in 0..(haystack.size - needle.size)) {
+            for (j in needle.indices) if (haystack[i + j] != needle[j]) continue@outer
+            return i
+        }
+        return -1
+    }
+    val oldMarker = "seed_sdk=35".toByteArray(Charsets.US_ASCII)
+    val newMarker = "seed_sdk=36".toByteArray(Charsets.US_ASCII)
+    if (indexOf(bytes, oldMarker) < 0) {
+        if (indexOf(bytes, newMarker) >= 0) {
+            logger.lifecycle("rom-embed: seed-properties 已对齐 API 36")
+        }
+        return
+    }
+    val three = '3'.code.toByte()
+    val five = '5'.code.toByte()
+    val six = '6'.code.toByte()
+    var hits = 0
+    for (i in 0..(bytes.size - 2)) {
+        if (bytes[i] == three && bytes[i + 1] == five) {
+            bytes[i + 1] = six
+            hits++
+        }
+    }
+    require(hits == 2) { "seed-properties 中 '35' 出现 $hits 处，预期 2 处，拒绝打补丁" }
+    seed.writeBytes(bytes)
+    logger.lifecycle("rom-embed: seed-properties rodata 已对齐 API 36（2 处）")
+}
+
 /** 把一棵目录硬链接到另一棵（旧格式 assets 用；同卷 0 额外字节）。 */
 fun linkTree(source: File, target: File) {
     if (!source.isDirectory) return
@@ -1153,6 +1193,8 @@ val stageRomAssets = tasks.register("stageRomAssets") {
                 logger.lifecycle("rom-embed: ${source.name} APK 必备 .so ${residents.distinct().size} 个：${residents.distinct()}")
             }
         }
+        // 所有 resident .so 收齐后统一对齐 A16 的 seed SDK 校验（须在写 resident tar 之前）
+        patchSeedPropertiesForA16(romDistLibs)
 
         // 每个 source 一份 tar（发布产物；也是"构建链的第二个产物"）
         for ((name, libs) in residentBySource) {
