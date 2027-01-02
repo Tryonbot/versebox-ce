@@ -120,7 +120,12 @@ internal fun rememberPrivacyPanel(
             else editing = row
         }
         val select: (Int) -> Unit = { index ->
-            when (row.field) {
+            if (row.preset) {
+                when (index) {
+                    0 -> model.applyPreset(null)
+                    in 1..DevicePresets.list.size -> model.applyPreset(DevicePresets.list[index - 1])
+                }
+            } else when (row.field) {
                 PrivacyField.POSITION -> {
                     val mode = PositionMode.entries[index]
                     if (mode == PositionMode.FIXED && current.profile[PrivacyField.COORDINATES].isBlank())

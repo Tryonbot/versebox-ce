@@ -80,10 +80,10 @@ object SettingsBackup {
     /** 解析 + 校验。格式不对抛 [Invalid]；能读就返回带全部条目的 [Preview]。 */
     fun parse(raw: String): Preview {
         val json = runCatching { JSONObject(raw) }
-            .getOrElse { throw Invalid("不是 VerseBox 的设置备份：内容不是合法 JSON") }
+            .getOrElse { throw Invalid("不是 TideBox 的设置备份：内容不是合法 JSON") }
         val schema = json.optString("schema")
         if (schema != SCHEMA && schema != SCHEMA_V1) {
-            throw Invalid("不是 VerseBox 的设置备份：格式是「" + schema.ifBlank { "空" } + "」")
+            throw Invalid("不是 TideBox 的设置备份：格式是「" + schema.ifBlank { "空" } + "」")
         }
         val values = json.optJSONObject("values")
             ?: throw Invalid("备份里没有设置项（values 缺失）")

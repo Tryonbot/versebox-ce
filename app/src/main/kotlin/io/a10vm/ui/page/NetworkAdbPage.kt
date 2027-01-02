@@ -513,7 +513,7 @@ internal fun AdbComputerPage(id: String, fingerprint: String, miuix: Boolean, us
                     computerSection(miuix, "连接", buildList {
                         panel.command?.let { add(ComputerItem("复制连接命令", it) { copy(it) }) }
                         if (watch != null) {
-                            add(ComputerItem("复制电脑端重连命令", "在电脑的 VerseBox 源码目录运行，保持工具开启") { copy(watch) })
+                            add(ComputerItem("复制电脑端重连命令", "在电脑的 TideBox 源码目录运行，保持工具开启") { copy(watch) })
                         } else add(ComputerItem("电脑端重连", "需要开启局域网监听"))
                         for (peer in row.connections.filter { it.online })
                             add(ComputerItem("断开连接", peer.address, true) { disconnect = peer.id })

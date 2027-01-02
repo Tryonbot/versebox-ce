@@ -74,7 +74,7 @@ fun MiuixBootScreen(state: BootUiState, onAction: (BootAction) -> Unit) {
             )
             // 品牌字标：logo 与「正在启动 X」之间，Archivo Black（很粗的无衬线）。
             Text(
-                text = "VerseBox",
+                text = "TideBox",
                 fontSize = MiuixTheme.textStyles.title2.fontSize,
                 fontFamily = BootWordmarkFont,
                 fontWeight = FontWeight.Normal,

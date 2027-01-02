@@ -1139,7 +1139,7 @@ class VmService : Service() {
      */
     private val appLabel: String
         get() = runCatching { getString(me.kanadex.versebox.R.string.app_name) }
-            .getOrDefault("VerseBox")
+            .getOrDefault("TideBox")
 
     private fun notification(): Notification {
         val running = instances.values.filter { it.session?.alive == true }

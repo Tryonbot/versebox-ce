@@ -69,7 +69,7 @@ object BootSnapshot {
             if (record != null) {
                 val prepared = runCatching { RecordExporter.prepare(context, record) }.getOrNull()
                 if (prepared != null) {
-                    return Payload.Archived(prepared, "VerseBox 运行记录 / " + vmName)
+                    return Payload.Archived(prepared, "TideBox 运行记录 / " + vmName)
                 }
             }
         }
@@ -124,7 +124,7 @@ object BootSnapshot {
                 out.closeEntry()
             }
         }
-        val summary = "VerseBox 运行日志快照：" + vmName + "（" + vmId + "）" +
+        val summary = "TideBox 运行日志快照：" + vmName + "（" + vmId + "）" +
             " / " + stamp + " / " + entries.joinToString(" / ") { it.first }
         return Prepared(zip.name, zip, summary)
     }

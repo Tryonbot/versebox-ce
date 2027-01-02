@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    VerseBox 的界面文本。
+    TideBox 的界面文本。
     默认语言就是中文（本工程面向中文用户，英文只保留资源键的结构，不额外维护一份）。
     主题设置相关键名与 InstallerX-Revived 完全一致，便于两边逐条对照。
 -->
 <resources>
-    <string name="app_name">VerseBox</string>
-    <string name="versebox_brand_name">VerseBox</string>
+    <string name="app_name">TideBox</string>
+    <string name="versebox_brand_name">TideBox</string>
     <string name="app_version_info_format">%1$s %2$s (%3$s)</string>
 
     <!-- 通用 -->

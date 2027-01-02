@@ -64,8 +64,8 @@ internal data class RecoveryPanel(val groups: List<Group>, val missing: Boolean)
     companion object {
         const val IMPORT = "导入 Recovery 镜像"
         const val LOADING = "正在读取 Recovery…"
-        const val GUIDE = "仅支持与当前应用使用相同运行程序的 VerseBox 镜像，不能直接使用手机的 Recovery。可在全局默认设置或单台虚拟机的运行设置中选择镜像。"
-        const val EMPTY = "尚未导入镜像，点右上角可选择兼容的 VerseBox .img 文件。"
+        const val GUIDE = "仅支持与当前应用使用相同运行程序的 TideBox 镜像，不能直接使用手机的 Recovery。可在全局默认设置或单台虚拟机的运行设置中选择镜像。"
+        const val EMPTY = "尚未导入镜像，点右上角可选择兼容的 TideBox .img 文件。"
         const val MISSING = "所选镜像已丢失，请重新导入或选择其他镜像。"
 
         fun create(images: List<RecoveryImages.Image>, effective: String, options: List<GuestSettingOption>): RecoveryPanel {

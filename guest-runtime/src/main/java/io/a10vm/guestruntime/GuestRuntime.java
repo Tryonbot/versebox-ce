@@ -330,7 +330,7 @@ public final class GuestRuntime {
         lines.removeIf(line -> line.contains("=") && identity.containsKey(line.substring(0, line.indexOf('=')).trim()));
         for (Map.Entry<String, String> entry : identity.entrySet()) {
             String key = entry.getKey(), value = entry.getValue();
-            if (!key.matches("ro\\.(product\\.(brand|model|device|name|manufacturer)|serialno)") ||
+            if (!key.matches("ro\\.(product\\.(brand|model|device|name|manufacturer|board)|build\\.(fingerprint|description)|serialno)") ||
                     value.length() == 0 || value.getBytes(StandardCharsets.UTF_8).length > 91 ||
                     value.chars().anyMatch(Character::isISOControl)) throw new IllegalArgumentException("Invalid device property " + key);
             lines.add(key + "=" + value);

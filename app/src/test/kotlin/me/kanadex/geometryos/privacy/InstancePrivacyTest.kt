@@ -141,7 +141,7 @@ class InstancePrivacyTest {
             assertFalse(profile.needs(Capability.POSITION))
             assertFalse(second.privacy.permits(context, camera))
             assertNotEquals(profile.identity("A", first.id)["ro.serialno"], second.privacy.identity("B", second.id)["ro.serialno"])
-            assertEquals("versebox", profile.identity("renamed", first.id)["ro.product.brand"])
+            assertEquals("tidebox", profile.identity("renamed", first.id)["ro.product.brand"])
             assertEquals("A$api", profile.identity("renamed", first.id)["ro.product.model"])
             assertEquals("renamed", second.privacy.identity("renamed", second.id)["ro.product.model"])
         }

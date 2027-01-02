@@ -76,7 +76,7 @@ internal data class PrivacyRow(
     val title: String, val description: String, val field: PrivacyField? = null,
     val target: PanelSection? = null, val checked: Boolean? = null, val sensor: Int? = null,
     val capability: Capability? = null, val enabled: Boolean = true, val choices: List<String> = emptyList(),
-    val visible: Boolean = true,
+    val visible: Boolean = true, val preset: Boolean = false,
 )
 
 /** 保存本次开机两端实际枚举的类型。传感器读数不落盘，未知结果不推断为不支持。 */
@@ -165,7 +165,7 @@ internal data class PrivacyPanel(
                     toggle("共享真机 Wi-Fi 列表", SHARE_WIFI, Capability.WIFI),
                     toggle("跟随实体机", FOLLOW_WIFI, enabled = profile.shareWifi,
                         summary = "使用当前连接的网络名称和 BSSID").copy(visible = profile.shareWifi),
-                    field("Wi-Fi SSID", SSID, "VerseBox", !profile.followWifi),
+                    field("Wi-Fi SSID", SSID, "TideBox", !profile.followWifi),
                     field("Wi-Fi BSSID", BSSID, enabled = !profile.followWifi),
                 ),
                 "网络接口" to listOf(
@@ -194,9 +194,12 @@ internal data class PrivacyPanel(
                     capability = Capability.STEPS.takeIf { type in InstancePrivacy.stepSensors })
             })
             PanelSection.HARDWARE -> linkedMapOf(
-                "设备信息" to listOf(field("型号", MODEL, name), field("品牌", BRAND, "versebox"),
+                "机型伪装" to listOf(PrivacyRow("机型伪装", DevicePresets.label(profile), MODEL,
+                    choices = DevicePresets.choices, preset = true)),
+                "设备信息" to listOf(field("型号", MODEL, name), field("品牌", BRAND, "tidebox"),
                     field("产品名", PRODUCT, "系统默认"), field("设备名", DEVICE, "系统默认"),
-                    field("制造商", MANUFACTURER, "系统默认")),
+                    field("制造商", MANUFACTURER, "系统默认"), field("主板", BOARD, "系统默认"),
+                    field("系统指纹", FINGERPRINT, "系统默认"), field("版本描述", DESCRIPTION, "系统默认")),
                 "设备 ID" to listOf(field("序列号", SERIAL, identity.getValue("ro.serialno")),
                     PrivacyRow("Android ID", "点击重置 Android ID", RESET_ID)),
                 "处理器信息" to listOf(PrivacyRow("GPU 信息", profile[GPU].ifEmpty { gpuModels.first() },
@@ -321,6 +324,15 @@ internal class PrivacyViewModel(
     ) { applyValue(it, field, value) }
 
     fun resetId() = edit(RESET_ID, UUID.randomUUID().toString())
+
+    /** 一次写入整套机型字段；null 表示关闭伪装、恢复系统默认值。 */
+    fun applyPreset(preset: DevicePreset?) {
+        save(null) { profile ->
+            var next = profile
+            for (field in DevicePresets.fields) next = next.change(field, preset?.fields?.get(field).orEmpty())
+            next
+        }
+    }
 
     fun applyValue(profile: InstancePrivacy, field: PrivacyField, value: String): InstancePrivacy {
         val next = profile.change(field, value)

@@ -215,7 +215,7 @@ class RecordDetailViewModel(
                 val prepared = RecordExporter.prepare(context, record)
                     ?: return@withContext false
                 runCatching {
-                    RecordExporter.sharePrepared(context, prepared, "VerseBox 运行记录")
+                    RecordExporter.sharePrepared(context, prepared, "TideBox 运行记录")
                 }.isSuccess
             }
             if (!started) _state.update { it.copy(message = "无法打开分享面板") }

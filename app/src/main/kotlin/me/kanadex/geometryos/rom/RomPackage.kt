@@ -31,7 +31,7 @@ object RomPackage {
             ZipFile(file).use { zip ->
                 names = zip.entries().toList().map { it.name }
                 val properties = zip.getEntry(RomStorage.PROPERTIES)
-                    ?: throw RomException("不是 VerseBox ROM 包：缺少 " + RomStorage.PROPERTIES)
+                    ?: throw RomException("不是 TideBox ROM 包：缺少 " + RomStorage.PROPERTIES)
                 text = zip.getInputStream(properties).use { it.readBytes().toString(Charsets.UTF_8) }
             }
         } catch (failure: RomException) {
@@ -41,10 +41,10 @@ object RomPackage {
         }
         val properties = validate(parseYaml(text))
         if (!names.contains(properties.inputs)) {
-            throw RomException("不是 VerseBox ROM 包：缺少 " + properties.inputs)
+            throw RomException("不是 TideBox ROM 包：缺少 " + properties.inputs)
         }
         if (names.none { it == properties.payloadRoot }) {
-            throw RomException("不是 VerseBox ROM 包：缺少 " + properties.payloadRoot + " 目录")
+            throw RomException("不是 TideBox ROM 包：缺少 " + properties.payloadRoot + " 目录")
         }
         names.firstOrNull { it.startsWith("/") || it.contains("..") || it.contains(':') }?.let {
             throw RomException("ROM 包含非法条目（绝对路径/上跳/盘符）：" + it)
@@ -84,7 +84,7 @@ object RomPackage {
                 while (zip.read(buffer) != -1) checkActive()
             }
         }
-        throw RomException("不是 VerseBox ROM 包：缺少 " + RomStorage.PROPERTIES)
+        throw RomException("不是 TideBox ROM 包：缺少 " + RomStorage.PROPERTIES)
     }
 
     /**

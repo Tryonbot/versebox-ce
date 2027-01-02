@@ -99,7 +99,7 @@ object NetworkProjection {
                 snapshot.remove("scanUpdated")
             }
             if (!shared || !privacy.followWifi || wifi.optString("ssid") in listOf("", "<unknown ssid>")) {
-                val ssid = privacy[PrivacyField.SSID].ifBlank { "VerseBox" }
+                val ssid = privacy[PrivacyField.SSID].ifBlank { "TideBox" }
                 wifi.put("ssid", "\"" + ssid + "\"")
                 wifi.put("bssid", privacy[PrivacyField.BSSID].ifEmpty { mac("ap/$instance") })
             }

@@ -26,7 +26,7 @@ import java.util.zip.ZipOutputStream
  */
 object RecordExporter {
     private const val TAG = "A10VM_RECORDS"
-    private const val RELATIVE_DIR = "VerseBox/records"
+    private const val RELATIVE_DIR = "TideBox/records"
 
     data class Exported(val uri: Uri, val displayPath: String, val bytes: Long)
 
@@ -106,7 +106,7 @@ object RecordExporter {
 
     /** 人看的概览：先给结论，再给环境，最后给时间线。 */
     private fun report(context: Context, record: VmRecord): String = buildString {
-        appendLine("VerseBox 运行记录")
+        appendLine("TideBox 运行记录")
         appendLine("================")
         appendLine("虚拟机      ：${record.vmName}（${record.vmId}）")
         appendLine("系统        ：${record.romName ?: record.romId}  Android ${record.androidVersion ?: "?"}  API ${record.apiLevel}")

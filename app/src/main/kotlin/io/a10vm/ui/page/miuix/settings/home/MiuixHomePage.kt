@@ -125,7 +125,7 @@ fun MiuixHomePage(
 
         miuixSection {
             BasicComponent(
-                title = "了解 VerseBox-CE",
+                title = "了解 TideBox-CE",
                 summary = "开源虚拟机项目的仓库与文档",
                 onClick = {
                     uriHandler.openUri("https://github.com/GeometryOS/VerseBox-guest-runtime-a15/")

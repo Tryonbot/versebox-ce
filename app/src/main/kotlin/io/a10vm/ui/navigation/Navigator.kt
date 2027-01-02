@@ -92,7 +92,7 @@ class Navigator(val backStack: NavBackStack) {
     }
 
     private companion object {
-        const val TAG = "VerseBoxNavigator"
+        const val TAG = "TideBoxNavigator"
     }
 }
 

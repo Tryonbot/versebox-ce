@@ -16,7 +16,7 @@ import io.a10vm.ui.settings.AppPreferences
  * 而 AppState 在进程内只有一个实例（[AppState] 的生命周期挂在 MainActivity 上）。
  */
 val LocalAppState = staticCompositionLocalOf<AppState> {
-    error("AppState 未提供（应只在 VerseBoxApp 内部使用）")
+    error("AppState 未提供（应只在 TideBoxApp 内部使用）")
 }
 
 @Composable

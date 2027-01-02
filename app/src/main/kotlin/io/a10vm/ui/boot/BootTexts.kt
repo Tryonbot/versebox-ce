@@ -32,7 +32,7 @@ object BootTexts {
     const val LINK_VIEW_RECORD = "查看这次运行的记录 ›"
 
     /** 分享快照时的主题行。 */
-    const val SNAPSHOT_SUBJECT = "VerseBox 运行日志快照"
+    const val SNAPSHOT_SUBJECT = "TideBox 运行日志快照"
 
     /** 运行时没给原因时的兜底一句话（B 类与 C4 共用）。 */
     const val FAILURE_UNKNOWN = "运行环境意外退出"

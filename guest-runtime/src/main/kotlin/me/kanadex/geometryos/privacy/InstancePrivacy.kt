@@ -84,13 +84,14 @@ data class HostGrant(val route: GrantRoute, val reason: String = "", val sdk: In
 
 enum class PrivacyField {
     CAMERA, MICROPHONE, CLIPBOARD, SHARE_WIFI, FOLLOW_WIFI, SSID, BSSID, MAC, IPV4, GATEWAY,
-    PREFIX, DNS4, DNS6, POSITION, COORDINATES, MODEL, BRAND, PRODUCT, DEVICE, MANUFACTURER, SERIAL, GPU, RESET_ID;
+    PREFIX, DNS4, DNS6, POSITION, COORDINATES, MODEL, BRAND, PRODUCT, DEVICE, MANUFACTURER,
+    BOARD, FINGERPRINT, DESCRIPTION, SERIAL, GPU, RESET_ID;
 
     val canGenerate get() = this == SERIAL || this == MAC || this == BSSID || this == SSID
 
     fun generate(): String = when (this) {
         SERIAL -> generateSequence { token(12) }.first { it.any(Char::isDigit) && it.any(Char::isLetter) }
-        SSID -> "VerseBox-" + token(6)
+        SSID -> "TideBox-" + token(6)
         MAC, BSSID -> {
             val bytes = ByteArray(6).also(random::nextBytes)
             bytes[0] = (bytes[0].toInt() and 0xfc or 0x02).toByte()
@@ -197,12 +198,12 @@ data class InstancePrivacy private constructor(
     }
 
     fun identity(name: String, id: String): Map<String, String> = buildMap {
-        put("ro.product.brand", this@InstancePrivacy[PrivacyField.BRAND].ifEmpty { "versebox" })
+        put("ro.product.brand", this@InstancePrivacy[PrivacyField.BRAND].ifEmpty { "tidebox" })
         put("ro.product.model", this@InstancePrivacy[PrivacyField.MODEL].ifEmpty {
             val safe = name.filterNot { it.isISOControl() }.trim()
             safe.codePoints().toArray().fold("") { text, code ->
                 (text + String(Character.toChars(code))).takeIf { it.toByteArray().size <= 91 } ?: text
-            }.ifBlank { "VerseBox" }
+            }.ifBlank { "TideBox" }
         })
         put("ro.serialno", this@InstancePrivacy[PrivacyField.SERIAL].ifEmpty { stableId(id).take(16) })
         for ((field, property) in propertyNames) this@InstancePrivacy[field].takeIf(String::isNotEmpty)?.let { put(property, it) }
@@ -267,7 +268,8 @@ data class InstancePrivacy private constructor(
             Sensor.TYPE_AMBIENT_TEMPERATURE, Sensor.TYPE_PRESSURE, Sensor.TYPE_GRAVITY, Sensor.TYPE_LIGHT,
             Sensor.TYPE_PROXIMITY, Sensor.TYPE_RELATIVE_HUMIDITY, Sensor.TYPE_MAGNETIC_FIELD) + stepSensors
         private val propertyNames = mapOf(PrivacyField.PRODUCT to "ro.product.name", PrivacyField.DEVICE to "ro.product.device",
-            PrivacyField.MANUFACTURER to "ro.product.manufacturer")
+            PrivacyField.MANUFACTURER to "ro.product.manufacturer", PrivacyField.BOARD to "ro.product.board",
+            PrivacyField.FINGERPRINT to "ro.build.fingerprint", PrivacyField.DESCRIPTION to "ro.build.description")
         private val mac = Regex("(?i)([a-f0-9]{2}:){5}[a-f0-9]{2}")
         fun stableId(id: String): String = UUID.nameUUIDFromBytes("versebox/$id".toByteArray()).toString().replace("-", "")
         private fun ipv4(value: String): Boolean {

@@ -132,7 +132,7 @@ class LogViewModel(
                 val prepared = RecordExporter.prepare(context, record)
                     ?: return@withContext "打包失败"
                 runCatching {
-                    RecordExporter.sharePrepared(context, prepared, "VerseBox 运行记录")
+                    RecordExporter.sharePrepared(context, prepared, "TideBox 运行记录")
                 }.fold(onSuccess = { null }, onFailure = { "无法打开分享面板" })
             }
             message?.let { _state.update { state -> state.copy(message = it) } }

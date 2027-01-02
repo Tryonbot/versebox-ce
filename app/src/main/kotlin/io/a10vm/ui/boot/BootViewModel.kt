@@ -147,7 +147,7 @@ internal class BootViewModel(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                android.util.Log.e("VerseBoxBoot", "Startup gate failed for $vmId", failure)
+                android.util.Log.e("TideBoxBoot", "Startup gate failed for $vmId", failure)
                 _state.update { it.copy(fault = BootFault.Other(failure.message ?: BootTexts.FAILURE_UNKNOWN)) }
             }
         }

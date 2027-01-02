@@ -76,7 +76,7 @@ fun Material3BootScreen(state: BootUiState, onAction: (BootAction) -> Unit) {
                 logo = painterResource(me.kanadex.versebox.R.drawable.ic_tile_icon),
             )
             Text(
-                text = "VerseBox",
+                text = "TideBox",
                 fontSize = MaterialTheme.typography.headlineSmall.fontSize,
                 fontFamily = BootWordmarkFont,
                 fontWeight = FontWeight.Normal,

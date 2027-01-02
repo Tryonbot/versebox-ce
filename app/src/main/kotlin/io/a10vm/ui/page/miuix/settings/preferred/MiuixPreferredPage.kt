@@ -177,7 +177,7 @@ fun MiuixPreferredPage(
             )
 
             BasicComponent(
-                title = "关于 VerseBox",
+                title = "关于 TideBox",
                 summary = "$versionLabel ${AppConfig.VERSION_NAME}",
                 onClick = { navigator.push(Route.About) },
             )

@@ -266,7 +266,7 @@ fun PreferredPage(
                     item {
                         NavigationItemWidget(
                             icon = AppIcons.Info,
-                            title = "关于 VerseBox",
+                            title = "关于 TideBox",
                             description = "$versionLabel ${AppConfig.VERSION_NAME}",
                             onClick = { navigator.push(Route.About) },
                         )
