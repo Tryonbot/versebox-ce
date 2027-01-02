@@ -269,7 +269,7 @@ class InstancePrivacyTest {
         assertEquals(true, rows[1].checked)
         assertEquals(false, rows[2].checked)
         assertEquals(12, panel.groups(PanelSection.SENSORS).values.single().size)
-        assertEquals(8, panel.groups(PanelSection.HARDWARE).values.flatten().size)
+        assertEquals(12, panel.groups(PanelSection.HARDWARE).values.flatten().size)
         assertFalse(panel.groups(PanelSection.LOCATION).values.single().last().enabled)
         assertFalse(panel.groups(PanelSection.NETWORK).values.first().last().enabled)
         assertFalse(p.toggle(SHARE_WIFI, false).enabled(FOLLOW_WIFI))
@@ -304,6 +304,21 @@ class InstancePrivacyTest {
         assertEquals("06:09:11:fe:32:25", values(rotated)[MAC])
         assertEquals("192.168.1.210", values(rotated)[IPV4])
         assertEquals(original, values(rotated.change(MAC, "").change(IPV4, "")))
+    }
+
+    @Test fun devicePresetFillsFullIdentityAndCanBeCleared() {
+        for (preset in DevicePresets.list) {
+            var profile = InstancePrivacy()
+            for (field in DevicePresets.fields) profile = profile.change(field, preset.fields.getValue(field))
+            assertEquals(preset.name, DevicePresets.label(profile))
+            val identity = profile.identity("vm", "id")
+            assertEquals(preset.fields.getValue(FINGERPRINT), identity["ro.build.fingerprint"])
+            assertEquals(preset.fields.getValue(BOARD), identity["ro.product.board"])
+            assertEquals(preset.fields.getValue(DESCRIPTION), identity["ro.build.description"])
+            for (field in DevicePresets.fields) profile = profile.change(field, "")
+            assertEquals(DevicePresets.offTitle, DevicePresets.label(profile))
+            assertTrue(DevicePresets.fields.all { profile[it].isEmpty() })
+        }
     }
 
     @Test fun generatedDraftsAndAllGpuProfilesPassTheSameValidationAsManualInput() {
