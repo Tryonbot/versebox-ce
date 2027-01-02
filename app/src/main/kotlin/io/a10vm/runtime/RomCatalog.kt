@@ -75,7 +75,7 @@ class RomCatalog(private val context: Context) {
         val id = value("id")
         require(ID.matches(id)) { "$path 的 id 不合法" }
         val api = values["apiLevel"]?.toIntOrNull() ?: error("$path 的 apiLevel 不合法")
-        require(api in 26..36) { "$path 的 apiLevel 超出范围" }
+        require(api in 26..38) { "$path 的 apiLevel 超出范围" }
         val prefix = value("assetPrefix").let { if (it.endsWith("/")) it else "$it/" }
         val runtime = value("runtimeManifest")
         val display = value("displayManifest")

@@ -66,7 +66,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         // 新格式在 ROM 的 payload/lib）
-        versionCode = if (miuiTrial) 98 else 105
+        versionCode = if (miuiTrial) 98 else 106
         versionName = if (miuiTrial) "0.2.88-miui12-android9-aosp-ime" else "0.1.5-romlib-bootlog"
         resValue("string", "app_name", if (miuiTrial) "A10VM MIUI12" else "TideBox")
         ndk { abiFilters += "arm64-v8a" }
