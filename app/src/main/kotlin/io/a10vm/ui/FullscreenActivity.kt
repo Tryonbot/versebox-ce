@@ -5,6 +5,8 @@ package io.a10vm.ui
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -260,6 +262,33 @@ class FullscreenActivity : ComponentActivity() {
         val boot = bootViewModel?.state?.value
         outState.putBoolean("pendingPrivacy", boot?.awaitingPermissions == true || !boot?.romGate?.permissions.isNullOrEmpty())
         super.onSaveInstanceState(outState)
+    }
+
+    @Volatile private var lastVolumeKeyAt = 0L
+
+    /**
+     * 虚拟机运行时接管物理音量键：拦截宿主系统的音量调节，改由客机
+     * InputManagerService 处理音量加减（客机音量条与宿主音量各自独立）。
+     */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (deviceId.isNotEmpty() && runtimeFlow.value.state == "RUNNING" &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastVolumeKeyAt >= 120) {
+                lastVolumeKeyAt = now
+                vm.volumeKey(deviceId, keyCode)
+            }
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (deviceId.isNotEmpty() && runtimeFlow.value.state == "RUNNING" &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onStart() {

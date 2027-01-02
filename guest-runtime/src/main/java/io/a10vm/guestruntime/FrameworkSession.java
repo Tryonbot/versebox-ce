@@ -1281,6 +1281,18 @@ public final class FrameworkSession implements AutoCloseable {
         }
     }
 
+    /**
+     * 把宿主的音量加减键送进客体：客体的 GuestCommand 对 `input` 服务执行
+     * `shellCommand("keyevent", "24"/"25")`，由客机 InputManagerService 自己
+     * 走 AudioService 调音量并更新音量条。宿主拦截物理键后调用这里。
+     */
+    public void injectVolumeKey(int keyCode) throws Exception {
+        if (!isAlive() || desktopEnvironment == null)
+            throw new IllegalStateException("请先启动 " + runtime.label());
+        runPackageCommand(packageEnvironment(), "volume-key", 15,
+                new String[] {"input", "keyevent", Integer.toString(keyCode)});
+    }
+
     public void scanMedia(String path) throws Exception {
         if (!isAlive() || desktopEnvironment == null) throw new IllegalStateException("请先启动 " + runtime.label());
         Map<String, String> environment = new HashMap<>(desktopEnvironment);

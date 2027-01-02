@@ -280,6 +280,9 @@ class NativeGraphicsSession(
 
     fun refreshNetwork() = network.refresh()
 
+    /** 把宿主音量键转给客机 InputManagerService（由客机 AudioService 调音量）。 */
+    fun volumeKey(keyCode: Int) = framework?.injectVolumeKey(keyCode)
+
     private var lastInputAttempt = 0L
     private var inputReady = false
     @Volatile private var inputRetrying = false

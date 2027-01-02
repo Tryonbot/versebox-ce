@@ -69,12 +69,17 @@ class VmConnection(
 
     fun refreshNetwork(instance: String? = null) = send(VmService.REFRESH_NETWORK, instance)
 
-    private fun send(code: Int, instance: String? = null): Boolean {
+    fun volumeKey(instance: String, keyCode: Int) = send(VmService.VOLUME_KEY, instance, keyCode)
+
+    private fun send(code: Int, instance: String? = null, keyCode: Int? = null): Boolean {
         val service = remote ?: return false
         return try {
             service.send(Message.obtain(null, code).apply {
                 replyTo = receiver
-                if (instance != null) data = Bundle().apply { putString(VmService.EXTRA_INSTANCE, instance) }
+                if (instance != null || keyCode != null) data = Bundle().apply {
+                    if (instance != null) putString(VmService.EXTRA_INSTANCE, instance)
+                    if (keyCode != null) putInt(VmService.EXTRA_KEYCODE, keyCode)
+                }
             })
             true
         } catch (_: RemoteException) { onDisconnected(); false }

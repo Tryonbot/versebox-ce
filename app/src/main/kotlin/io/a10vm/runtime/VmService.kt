@@ -49,6 +49,8 @@ class VmService : Service() {
         const val STATE = 3
         const val LOGS = 4
         const val REFRESH_NETWORK = 5
+        const val VOLUME_KEY = 6
+        const val EXTRA_KEYCODE = "keycode"
         const val INSPECT = "io.a10vm.INSPECT"
         const val START = "io.a10vm.START_NATIVE_DISPLAY"
         const val CHECK_DESKTOP = "io.a10vm.CHECK_DESKTOP_BOOT"
@@ -613,6 +615,18 @@ class VmService : Service() {
                 }
             }
             REFRESH_NETWORK -> refreshNetwork()
+            VOLUME_KEY -> {
+                val id = message.data?.getString(EXTRA_INSTANCE) ?: return
+                val keyCode = message.data?.getInt(EXTRA_KEYCODE, 0) ?: return
+                val session = instances[id]?.session?.takeIf { it.alive && !it.isRecovery } ?: return
+                diagnostics.execute {
+                    try {
+                        session.volumeKey(keyCode)
+                    } catch (failure: Throwable) {
+                        android.util.Log.w(TAG, "客体音量键注入失败 keyCode=$keyCode", failure)
+                    }
+                }
+            }
         }
     }
 
